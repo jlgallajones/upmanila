@@ -350,7 +350,9 @@ export async function forgotPassword(
       return;
     }
 
-    const redirectTo =   "https://dcms-upm-mobilee.netlify.app/reset-password";
+    const redirectTo = getPasswordResetRedirectUrl(
+      request.body.redirectTo,
+    );
 
     const { error } = await supabaseAuth.auth.resetPasswordForEmail(
       email,
