@@ -4,4 +4,4 @@ const configuredDeploymentVersion = String(
 
 // Match this value with SCRIBER_DEPLOYMENT_VERSION on the API for each release.
 export const CLIENT_DEPLOYMENT_VERSION =
-  configuredDeploymentVersion || "1.0.0";
+  configuredDeploymentVersion || "1.0.1";
