@@ -1,4 +1,5 @@
-const CACHE_NAME = "dcms-pwa-v2";
+// Change this with each PWA release so devices discard stale bundles.
+const CACHE_NAME = "scriber-pwa-v1.0.1";
 
 const APP_SHELL = [
   "/",
