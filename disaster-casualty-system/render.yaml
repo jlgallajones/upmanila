@@ -11,7 +11,7 @@ services:
       - key: NODE_ENV
         value: production
       - key: SCRIBER_DEPLOYMENT_VERSION
-        value: 1.0.0
+        value: 1.0.1
       - key: SUPABASE_URL
         sync: false
       - key: SUPABASE_SERVICE_ROLE_KEY
