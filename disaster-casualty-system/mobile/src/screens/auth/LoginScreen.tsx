@@ -46,6 +46,7 @@ const COLORS = createThemePalette({
 export default function LoginScreen() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [focusedField, setFocusedField] = useState<"email" | "password" | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -301,9 +302,11 @@ export default function LoginScreen() {
             <View
               style={[
                 styles.inputContainer,
+                focusedField === "email" && styles.inputContainerFocused,
                 {
                   backgroundColor: colors.surface,
-                  borderColor: colors.border,
+                  borderColor:
+                    focusedField === "email" ? colors.primary : colors.border,
                 },
               ]}
             >
@@ -328,6 +331,7 @@ export default function LoginScreen() {
                 onChangeText={handleEmailChange}
                 style={[
                   styles.input,
+                  styles.inputWebReset,
                   { color: colors.text, backgroundColor: colors.surface },
                 ]}
                 placeholder="responder@ndrrmc.gov.ph"
@@ -337,6 +341,8 @@ export default function LoginScreen() {
                 autoCorrect={false}
                 textContentType="emailAddress"
                 returnKeyType="next"
+                onFocus={() => setFocusedField("email")}
+                onBlur={() => setFocusedField(null)}
               />
             </View>
           </View>
@@ -347,9 +353,11 @@ export default function LoginScreen() {
             <View
               style={[
                 styles.inputContainer,
+                focusedField === "password" && styles.inputContainerFocused,
                 {
                   backgroundColor: colors.surface,
-                  borderColor: colors.border,
+                  borderColor:
+                    focusedField === "password" ? colors.primary : colors.border,
                 },
               ]}
             >
@@ -374,6 +382,7 @@ export default function LoginScreen() {
                 onChangeText={handlePasswordChange}
                 style={[
                   styles.input,
+                  styles.inputWebReset,
                   { color: colors.text, backgroundColor: colors.surface },
                 ]}
                 placeholder="Enter your password"
@@ -384,6 +393,8 @@ export default function LoginScreen() {
                 textContentType="password"
                 returnKeyType="done"
                 onSubmitEditing={handleLogin}
+                onFocus={() => setFocusedField("password")}
+                onBlur={() => setFocusedField(null)}
               />
 
               <Pressable
@@ -708,6 +719,14 @@ const styles = StyleSheet.create({
     overflow: "hidden",
     backgroundColor: COLORS.fieldBackground,
   },
+  inputContainerFocused: {
+    borderWidth: 2,
+    shadowColor: COLORS.primary,
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 1,
+  },
   inputIcon: {
     width: 40,
     alignSelf: "stretch",
@@ -724,6 +743,11 @@ const styles = StyleSheet.create({
     color: COLORS.primaryText,
     fontSize: 14,
   },
+  inputWebReset: {
+    // React Native Web otherwise adds a browser outline to only the inner input.
+    outlineStyle: "none",
+    outlineWidth: 0,
+  } as any,
   passwordToggle: {
     width: 32,
     minHeight: 44,

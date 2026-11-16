@@ -64,6 +64,7 @@ export default function ResetPasswordScreen() {
   const accessToken = useMemo(() => getAccessTokenFromUrl(url), [url]);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [focusedField, setFocusedField] = useState<"password" | "confirm" | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [successMessage, setSuccessMessage] =
@@ -179,7 +180,12 @@ export default function ResetPasswordScreen() {
 
         <View style={styles.field}>
           <Text style={styles.label}>NEW PASSWORD</Text>
-          <View style={styles.inputWrap}>
+          <View
+            style={[
+              styles.inputWrap,
+              focusedField === "password" && styles.inputWrapFocused,
+            ]}
+          >
             <TextInput
               value={password}
               onChangeText={setPassword}
@@ -187,7 +193,9 @@ export default function ResetPasswordScreen() {
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoCorrect={false}
-              style={styles.input}
+              style={[styles.input, styles.inputWebReset]}
+              onFocus={() => setFocusedField("password")}
+              onBlur={() => setFocusedField(null)}
             />
             <Pressable
               onPress={() => setShowPassword((current) => !current)}
@@ -204,7 +212,12 @@ export default function ResetPasswordScreen() {
 
         <View style={styles.field}>
           <Text style={styles.label}>CONFIRM PASSWORD</Text>
-          <View style={styles.inputWrap}>
+          <View
+            style={[
+              styles.inputWrap,
+              focusedField === "confirm" && styles.inputWrapFocused,
+            ]}
+          >
             <TextInput
               value={confirmPassword}
               onChangeText={setConfirmPassword}
@@ -212,7 +225,9 @@ export default function ResetPasswordScreen() {
               secureTextEntry={!showPassword}
               autoCapitalize="none"
               autoCorrect={false}
-              style={styles.input}
+              style={[styles.input, styles.inputWebReset]}
+              onFocus={() => setFocusedField("confirm")}
+              onBlur={() => setFocusedField(null)}
             />
           </View>
         </View>
@@ -335,11 +350,25 @@ successText: {
     paddingHorizontal: 13,
     backgroundColor: COLORS.fieldBackground,
   },
+  inputWrapFocused: {
+    borderWidth: 2,
+    borderColor: COLORS.primary,
+    shadowColor: COLORS.primary,
+    shadowOpacity: 0.2,
+    shadowRadius: 4,
+    shadowOffset: { width: 0, height: 0 },
+    elevation: 1,
+  },
   input: {
     flex: 1,
     color: COLORS.text,
     fontSize: 15,
   },
+  inputWebReset: {
+    // React Native Web otherwise adds a browser outline to only the inner input.
+    outlineStyle: "none",
+    outlineWidth: 0,
+  } as any,
   primaryButton: {
     minHeight: 50,
     alignItems: "center",

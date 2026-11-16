@@ -378,6 +378,14 @@ const TERTIARY_TRIAGE_SYSTEM_OPTIONS = [
   "Other",
 ] as const;
 
+const HCFD_TERTIARY_TRIAGE_SYSTEM_OPTIONS = [
+  "ESI",
+  "NATO",
+  "MASS",
+  "METTS",
+  "Other",
+] as const;
+
 const TRIAGE_SYSTEM_OPTIONS = [
   ...PRIMARY_TRIAGE_SYSTEM_OPTIONS,
   ...SECONDARY_TRIAGE_SYSTEM_OPTIONS,
@@ -6059,6 +6067,10 @@ const [
       return [...SA_RESPONDER_TRIAGE_SYSTEM_OPTIONS];
     }
 
+    if (isHealthcareDocumenterFlow && normalizedStage === "facility_arrival") {
+      return [...HCFD_TERTIARY_TRIAGE_SYSTEM_OPTIONS];
+    }
+
     return getTriageSystemOptionsForStage(triageStage);
   }
 
@@ -6736,6 +6748,18 @@ const victimCodeAlreadyExists = useMemo(() => {
           : current.alternativeIcuUsed,
     }));
   }, [isEditing, isHealthcareDocumenterFlow]);
+
+  useEffect(() => {
+    if (!isHealthcareDocumenterFlow) {
+      return;
+    }
+
+    setForm((current) =>
+      current.triageStage === "Tertiary Triage"
+        ? current
+        : { ...current, triageStage: "Tertiary Triage" },
+    );
+  }, [isHealthcareDocumenterFlow]);
 
   useEffect(() => {
   if (isEditing || isSaResponderFlow) {
@@ -14406,7 +14430,9 @@ if (
           </View>
         ) : null}
 
-        {!isFieldResponderFlow && !isShortAmpResponderFlow ? (
+        {!isHealthcareDocumenterFlow &&
+        !isFieldResponderFlow &&
+        !isShortAmpResponderFlow ? (
           <SelectField
             label="TRIAGE STAGE"
             value={form.triageStage}
@@ -16275,6 +16301,16 @@ if (
 
               <Text style={styles.victimUserCodeValue}>
                 {form.patientIdentified || "Not set"}
+              </Text>
+            </View>
+
+            <View style={styles.victimUserCodeGroup}>
+              <Text style={styles.victimNumberStickyLabel}>
+                TRIAGE STAGE
+              </Text>
+
+              <Text style={styles.victimUserCodeValue}>
+                Tertiary Triage
               </Text>
             </View>
           </View>

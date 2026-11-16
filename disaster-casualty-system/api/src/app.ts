@@ -22,6 +22,7 @@ import { profileRouter } from "./routes/profile.routes.js";
 import { triageRouter } from "./routes/triage.routes.js";
 import { incidentOperationsRouter } from "./routes/incident-operations.routes.js";
 import { responderSafetyResponseRouter } from "./routes/responder-safety-response.routes.js";
+import { DEPLOYMENT_VERSION } from "./config/deployment.js";
 
 export const app = express();
 
@@ -132,6 +133,15 @@ app.get("/api/health", (_request: Request, response: Response) => {
     success: true,
     status: "healthy",
     timestamp: new Date().toISOString(),
+  });
+});
+
+app.get("/api/version", (_request: Request, response: Response) => {
+  response.status(200).json({
+    success: true,
+    data: {
+      version: DEPLOYMENT_VERSION,
+    },
   });
 });
 

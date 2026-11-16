@@ -8,6 +8,8 @@ const REFRESH_TOKEN_KEY = "dcms.admin.refreshToken";
 const SESSION_STARTED_AT_KEY = "dcms.admin.sessionStartedAt";
 const WEB_SESSION_DURATION_MS = 3 * 60 * 60 * 1000;
 const TOKEN_REFRESH_RETRY_MS = 30 * 1000;
+const DEPLOYMENT_VERSION_CHECK_INTERVAL_MS = 60 * 1000;
+const DEFAULT_DEPLOYMENT_VERSION = "1.0.0";
 // Data views refresh only when the user requests it. Session renewal remains automatic.
 const ENABLE_WEB_DATA_AUTO_REFRESH = false;
 
@@ -24,6 +26,13 @@ let accountsLiveRefreshTimer = null;
 let accountsLiveRefreshInFlight = false;
 let webSessionRefreshTimer = null;
 let webSessionRefreshPromise = null;
+let deploymentVersionCheckTimer = null;
+
+function getClientDeploymentVersion() {
+  return String(
+    window.DCMS_CONFIG?.deploymentVersion || DEFAULT_DEPLOYMENT_VERSION,
+  ).trim();
+}
 
 function getDefaultApiBaseUrl() {
   if (typeof window === "undefined") {
@@ -255,6 +264,8 @@ const state = {
   restoredResponseTimelineDraftKey: null,
   responseTimelineFormSnapshot: null,
   responseTimelineFormSnapshotKey: null,
+  updateAvailable: false,
+  updateNoticeDismissed: false,
 };
 
 const dashboardRealtimeTables = [
@@ -286,6 +297,80 @@ const dashboardRealtimeTables = [
   "users",
   "sitreps",
 ];
+
+function mountApplicationUpdateNotice() {
+  if (
+    !state.updateAvailable ||
+    state.updateNoticeDismissed ||
+    document.getElementById("applicationUpdateNotice")
+  ) {
+    return;
+  }
+
+  document.body.insertAdjacentHTML(
+    "beforeend",
+    `
+      <aside id="applicationUpdateNotice" class="application-update-notice" role="status" aria-live="polite">
+        <div>
+          <strong>Please update your application</strong>
+          <span>A newer SCRIBER version is available.</span>
+        </div>
+        <button type="button" class="application-update-dismiss" aria-label="Dismiss update notice">Dismiss</button>
+      </aside>
+    `,
+  );
+
+  document
+    .querySelector("#applicationUpdateNotice .application-update-dismiss")
+    ?.addEventListener("click", () => {
+      state.updateNoticeDismissed = true;
+      document.getElementById("applicationUpdateNotice")?.remove();
+    });
+}
+
+async function checkForApplicationUpdate() {
+  if (!state.apiBaseUrl || state.updateAvailable) {
+    mountApplicationUpdateNotice();
+    return;
+  }
+
+  try {
+    const response = await fetch(`${state.apiBaseUrl}/version`, {
+      cache: "no-store",
+      headers: {
+        Accept: "application/json",
+        "X-DCMS-Client": "web",
+      },
+    });
+
+    if (!response.ok) return;
+
+    const payload = await response.json();
+    const serverVersion = String(payload?.data?.version || "").trim();
+
+    if (
+      serverVersion &&
+      serverVersion !== getClientDeploymentVersion()
+    ) {
+      state.updateAvailable = true;
+      mountApplicationUpdateNotice();
+    }
+  } catch {
+    // The notice check is best-effort and must not interrupt login or dashboard use.
+  }
+}
+
+function scheduleApplicationUpdateCheck() {
+  void checkForApplicationUpdate();
+
+  if (deploymentVersionCheckTimer) {
+    clearInterval(deploymentVersionCheckTimer);
+  }
+
+  deploymentVersionCheckTimer = window.setInterval(() => {
+    void checkForApplicationUpdate();
+  }, DEPLOYMENT_VERSION_CHECK_INTERVAL_MS);
+}
 
 const hazardTypes = [
   "Volcanic Eruption",
@@ -2926,18 +3011,21 @@ function render() {
       app.innerHTML = renderLoginLanding();
       bindLoginLanding();
       bindThemeToggles();
+      mountApplicationUpdateNotice();
       return;
     }
 
     app.innerHTML = renderLogin();
     bindLogin();
     bindThemeToggles();
+    mountApplicationUpdateNotice();
     return;
   }
 
   app.innerHTML = renderDashboardShell();
   bindShell();
   bindThemeToggles();
+  mountApplicationUpdateNotice();
 
   if (ENABLE_WEB_DATA_AUTO_REFRESH) {
     void startDashboardRealtime();
@@ -16817,4 +16905,5 @@ function incidentOptions() {
 scheduleWebSessionRefresh();
 bindSystemThemeListener();
 bindDashboardDataRefreshOnFocus();
+scheduleApplicationUpdateCheck();
 render();

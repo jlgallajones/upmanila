@@ -1275,6 +1275,67 @@ button:disabled {
   border-color: #f0c5c5;
 }
 
+.application-update-notice {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 120;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(430px, calc(100vw - 32px));
+  padding: 14px 16px;
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--cyan);
+  border-radius: 14px;
+  box-shadow: 0 18px 44px rgba(15, 23, 42, 0.2);
+}
+
+.application-update-notice > div {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.application-update-notice strong {
+  font-size: 14px;
+  font-weight: 900;
+}
+
+.application-update-notice span {
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.application-update-dismiss {
+  flex: 0 0 auto;
+  padding: 8px 11px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.application-update-dismiss:hover,
+.application-update-dismiss:focus-visible {
+  color: var(--cyan);
+  border-color: var(--cyan);
+  outline: none;
+}
+
+@media (max-width: 600px) {
+  .application-update-notice {
+    right: 12px;
+    bottom: 12px;
+    width: calc(100vw - 24px);
+  }
+}
+
 .app-shell {
   min-height: 100vh;
   display: grid;
@@ -1968,13 +2029,27 @@ button:disabled {
 
 .user-chip strong {
   display: block;
+  min-width: 0;
+  overflow: hidden;
   color: var(--ink);
   font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .user-chip span {
+  display: block;
+  min-width: 0;
+  overflow: hidden;
   color: var(--neutral-mid);
   font-size: 12px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.user-chip-text {
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .profile-reset-panel {
