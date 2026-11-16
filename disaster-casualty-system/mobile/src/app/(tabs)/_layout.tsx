@@ -1,7 +1,15 @@
 import { Ionicons } from "@expo/vector-icons";
+import { GlassView } from "expo-glass-effect";
 import { router, Tabs, useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
-import { Platform, StyleSheet, View, type ColorValue } from "react-native";
+import type { BottomTabBarButtonProps } from "expo-router/build/react-navigation/bottom-tabs";
+import {
+  Platform,
+  Pressable,
+  StyleSheet,
+  View,
+  type ColorValue,
+} from "react-native";
 
 import {
   getAccessToken,
@@ -15,7 +23,6 @@ function TabIcon({
   icon,
   activeIcon,
   activeIconColor,
-  activeBackgroundColor,
   size = 26,
 }: {
   color: ColorValue;
@@ -23,24 +30,40 @@ function TabIcon({
   icon: keyof typeof Ionicons.glyphMap;
   activeIcon: keyof typeof Ionicons.glyphMap;
   activeIconColor: string;
-  activeBackgroundColor: string;
   size?: number;
 }) {
   return (
-    <View
-      style={[
-        styles.tabIconShell,
-        focused && {
-          backgroundColor: activeBackgroundColor,
-        },
-      ]}
-    >
+    <View style={styles.tabIconShell}>
       <Ionicons
         name={focused ? activeIcon : icon}
         size={size}
         color={focused ? activeIconColor : color}
       />
     </View>
+  );
+}
+
+function TabBarButton({
+  activeBackgroundColor,
+  children,
+  style,
+  accessibilityState,
+  ...props
+}: BottomTabBarButtonProps & { activeBackgroundColor: string }) {
+  return (
+    <Pressable
+      {...(props as React.ComponentProps<typeof Pressable>)}
+      accessibilityState={accessibilityState}
+      style={[
+        style,
+        styles.tabBarButton,
+        accessibilityState?.selected && {
+          backgroundColor: activeBackgroundColor,
+        },
+      ]}
+    >
+      {children}
+    </Pressable>
   );
 }
 
@@ -51,7 +74,14 @@ export default function TabLayout() {
     useState(true);
   const [isAuthenticated, setIsAuthenticated] =
     useState(false);
-  const { colors } = useThemeMode();
+  const { colors, isDark } = useThemeMode();
+  const webGlassStyle =
+    Platform.OS === "web"
+      ? ({
+          backdropFilter: "blur(18px)",
+          WebkitBackdropFilter: "blur(18px)",
+        } as Record<string, string>)
+      : undefined;
 
   useFocusEffect(
     useCallback(() => {
@@ -94,8 +124,15 @@ export default function TabLayout() {
     <Tabs
       screenOptions={{
         headerShown: false,
-        tabBarActiveTintColor: colors.tabBarInactiveIcon,
-        tabBarInactiveTintColor: colors.tabBarInactiveIcon,
+        tabBarActiveTintColor: colors.text,
+        tabBarInactiveTintColor: colors.text,
+        tabBarInactiveBackgroundColor: "transparent",
+        tabBarButton: (props) => (
+          <TabBarButton
+            {...props}
+            activeBackgroundColor={colors.tabBarActiveBackground}
+          />
+        ),
         tabBarShowLabel: false,
         tabBarLabelStyle: {
           fontSize: 10,
@@ -110,12 +147,14 @@ export default function TabLayout() {
           height: 50,
           paddingTop: 0,
           paddingBottom: 0,
+          paddingVertical: 0,
+          justifyContent: "center",
           borderTopWidth: 1,
-          borderTopColor: "transparent",
-          borderColor: colors.selectedBorder,
+          borderTopColor: colors.border,
+          borderColor: colors.border,
           borderWidth: 1,
           borderRadius: 999,
-          backgroundColor: colors.tabBarBackground,
+          backgroundColor: "transparent",
           overflow: "hidden",
           elevation: 10,
           shadowColor: "#6B6B6B",
@@ -126,12 +165,38 @@ export default function TabLayout() {
             height: 5,
           },
         },
+        tabBarBackground: () => (
+          <GlassView
+            glassEffectStyle="regular"
+            tintColor={isDark ? "#2B3034" : "#FFFFFF"}
+            colorScheme={isDark ? "dark" : "light"}
+            style={[
+              StyleSheet.absoluteFill,
+              styles.glassTabBar,
+              {
+                backgroundColor: isDark
+                  ? "rgba(43, 48, 52, 0.42)"
+                  : "rgba(255, 255, 255, 0.28)",
+              },
+              webGlassStyle,
+            ]}
+          />
+        ),
         tabBarItemStyle: {
+          flex: 1,
+          minWidth: 0,
           height: 50,
+          padding: 0,
+          margin: 0,
+          alignSelf: "stretch",
           alignItems: "center",
           justifyContent: "center",
         },
         tabBarIconStyle: {
+          flex: 1,
+          width: "100%",
+          height: 50,
+          margin: 0,
           alignItems: "center",
           justifyContent: "center",
         },
@@ -148,7 +213,6 @@ export default function TabLayout() {
               icon="home-outline"
               activeIcon="home"
               activeIconColor={colors.tabBarActiveIcon}
-              activeBackgroundColor={colors.tabBarActiveBackground}
             />
           ),
         }}
@@ -165,7 +229,6 @@ export default function TabLayout() {
               icon="folder-outline"
               activeIcon="folder"
               activeIconColor={colors.tabBarActiveIcon}
-              activeBackgroundColor={colors.tabBarActiveBackground}
             />
           ),
         }}
@@ -183,7 +246,6 @@ export default function TabLayout() {
               icon="add-circle-outline"
               activeIcon="add-circle"
               activeIconColor={colors.tabBarActiveIcon}
-              activeBackgroundColor={colors.tabBarActiveBackground}
               size={29}
             />
           ),
@@ -202,7 +264,6 @@ export default function TabLayout() {
               icon="document-text-outline"
               activeIcon="document-text"
               activeIconColor={colors.tabBarActiveIcon}
-              activeBackgroundColor={colors.tabBarActiveBackground}
             />
           ),
         }}
@@ -226,7 +287,6 @@ export default function TabLayout() {
               icon="person-outline"
               activeIcon="person"
               activeIconColor={colors.tabBarActiveIcon}
-              activeBackgroundColor={colors.tabBarActiveBackground}
             />
           ),
         }}
@@ -237,10 +297,23 @@ export default function TabLayout() {
 
 const styles = StyleSheet.create({
   tabIconShell: {
-    width: 52,
-    height: 34,
+    width: "100%",
+    height: 50,
+    alignSelf: "center",
     borderRadius: 999,
     alignItems: "center",
     justifyContent: "center",
+  },
+  tabBarButton: {
+    flex: 1,
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 999,
+    overflow: "hidden",
+  },
+  glassTabBar: {
+    borderRadius: 999,
   },
 });

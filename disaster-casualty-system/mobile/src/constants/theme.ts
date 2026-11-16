@@ -22,8 +22,8 @@ export const Colors = {
     primarySoft: '#E0F7FA',
     selectedBackground: '#E0F7FA',
     selectedBorder: '#00838F',
-    tabBarBackground: '#00838F',
-    tabBarActiveBackground: '#FFFFFF',
+    tabBarBackground: 'rgba(255, 255, 255, 0.28)',
+    tabBarActiveBackground: 'rgba(255, 255, 255, 0.58)',
     tabBarActiveIcon: '#242424',
     tabBarInactiveIcon: '#FFFFFF',
     danger: '#D73333',
@@ -44,8 +44,8 @@ export const Colors = {
     primarySoft: 'rgba(35, 200, 213, 0.16)',
     selectedBackground: 'rgba(35, 200, 213, 0.20)',
     selectedBorder: '#23C8D5',
-    tabBarBackground: '#006D78',
-    tabBarActiveBackground: '#F2F4F5',
+    tabBarBackground: 'rgba(43, 48, 52, 0.42)',
+    tabBarActiveBackground: 'rgba(255, 255, 255, 0.18)',
     tabBarActiveIcon: '#6B6B6B',
     tabBarInactiveIcon: '#F2F4F5',
     danger: '#F27C85',
@@ -151,22 +151,25 @@ export function createThemePalette<T extends Record<string, string>>(
 
 export const Fonts = Platform.select({
   ios: {
+    display: 'Garet',
     /** iOS `UIFontDescriptorSystemDesignDefault` */
-    sans: 'system-ui',
+    sans: 'IBM Plex Sans',
     /** iOS `UIFontDescriptorSystemDesignSerif` */
     serif: 'ui-serif',
     /** iOS `UIFontDescriptorSystemDesignRounded` */
     rounded: 'ui-rounded',
     /** iOS `UIFontDescriptorSystemDesignMonospaced` */
-    mono: 'ui-monospace',
+    mono: 'IBM Plex Mono',
   },
   default: {
-    sans: 'normal',
+    display: 'Garet',
+    sans: 'IBM Plex Sans',
     serif: 'serif',
-    rounded: 'normal',
-    mono: 'monospace',
+    rounded: 'Garet',
+    mono: 'IBM Plex Mono',
   },
   web: {
+    display: 'var(--font-display)',
     sans: 'var(--font-body)',
     serif: 'var(--font-serif)',
     rounded: 'var(--font-display)',

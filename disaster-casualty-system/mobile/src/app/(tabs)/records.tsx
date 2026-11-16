@@ -15,6 +15,7 @@ import {
   Text,
   TextInput,
   View,
+  Platform,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 
@@ -4611,7 +4612,8 @@ const styles = StyleSheet.create({
   floatingButton: {
     position: "absolute",
     right: 20,
-    bottom: 18,
+    // Keep the action above the floating tab bar on narrow screens.
+    bottom: Platform.OS === "android" ? 78 : 86,
     width: 58,
     height: 58,
     borderRadius: 29,

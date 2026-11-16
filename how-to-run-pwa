@@ -27,7 +27,7 @@ then recommit and upload new dist in render and netlify
 env.local EXPO_PUBLIC_API_URL=http://localhost:5000/api
 env.prod EXPO_PUBLIC_API_URL=
 
-Do not wrap EXPO_PUBLIC_API_URL in quotes. If the deployed app calls
+Do not wrap EXPO_PUBLIC_API_URL in quotes. If the deployed app calls`
 .../api%22/auth/login, the production environment variable has an extra quote.
 
 
@@ -59,3 +59,23 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\tools\run-verification
 
 
   apiBaseUrl: "https://dcms-api-ljco.onrender.com/api",
+
+
+
+files to be edited before deploying new updates
+
+disaster-casualty-system/render.yaml
+Change SCRIBER_DEPLOYMENT_VERSION.
+
+disaster-casualty-system/mobile/.env
+Change EXPO_PUBLIC_DEPLOYMENT_VERSION.
+
+disaster-casualty-system/website/config.js
+Change deploymentVersion.
+
+
+
+Choose the new version, for example 1.0.2.
+Set the backend version to 1.0.2 in Render.
+Set the mobile/PWA frontend version to 1.0.2 in Netlify.
+Set the standalone web version to 1.0.2.
