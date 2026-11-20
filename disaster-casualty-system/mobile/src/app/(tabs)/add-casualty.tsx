@@ -5703,6 +5703,7 @@ export default function AddCasualtyScreen() {
   const [loadedDraftId, setLoadedDraftId] = useState<string | null>(
     null,
   );
+  const draftLoadAttemptedRef = useRef<string | null>(null);
   const [hasAppliedFocusStep, setHasAppliedFocusStep] =
     useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -5970,15 +5971,22 @@ const [
     Boolean(incidentError);
 
   useEffect(() => {
+    if (!draftIdParam) {
+      draftLoadAttemptedRef.current = null;
+      return;
+    }
+
     if (
       !draftIdParam ||
       isEditing ||
       isLoadingUserContext ||
-      loadedDraftId
+      loadedDraftId ||
+      draftLoadAttemptedRef.current === draftIdParam
     ) {
       return;
     }
 
+    draftLoadAttemptedRef.current = draftIdParam;
     let isMounted = true;
 
     async function loadDraft() {
@@ -8220,6 +8228,18 @@ function handleTriageAssessmentDone() {
     }
   }
 
+  function clearDraftResumeState() {
+    if (!draftIdParam) {
+      return;
+    }
+
+    // Keep the saved draft available in Drafts, but stop this screen from
+    // rehydrating it after the form has been reset for a new victim.
+    draftLoadAttemptedRef.current = draftIdParam;
+    setLoadedDraftId(null);
+    router.setParams({ draftId: undefined });
+  }
+
   async function handleSaveDraft() {
     try {
       setIsSavingDraft(true);
@@ -8237,7 +8257,7 @@ function handleTriageAssessmentDone() {
         },
       });
 
-      setLoadedDraftId(null);
+      clearDraftResumeState();
       resetForNextCasualty();
       setSubmissionFeedback({
         title: "Saved as draft",
@@ -16501,6 +16521,10 @@ if (
         <Pressable
           onPress={() => {
             setIsExitConfirmVisible(false);
+            if (draftIdParam) {
+              clearDraftResumeState();
+              resetForNextCasualty();
+            }
             router.back();
           }}
           style={({ pressed }) => [

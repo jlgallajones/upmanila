@@ -5145,6 +5145,56 @@ function analyticsTriageColorKey(label, colorKey) {
   return String(colorKey || label || "").trim().toLowerCase();
 }
 
+function analyticsTransitionShade(label, baseColor) {
+  const transitionParts = String(label || "")
+    .split(/\s*(?:->|=>)\s*/)
+    .map((part) => part.trim())
+    .filter(Boolean);
+
+  if (transitionParts.length < 2) {
+    return baseColor;
+  }
+
+  const correctCategory = analyticsTriageColorKey(transitionParts[0]);
+  const assignedCategory = analyticsTriageColorKey(transitionParts[1]);
+  const priority = {
+    expectant: 0,
+    minimal: 1,
+    delayed: 2,
+    immediate: 3,
+  };
+  const correctPriority = priority[correctCategory];
+  const assignedPriority = priority[assignedCategory];
+
+  if (
+    typeof correctPriority !== "number" ||
+    typeof assignedPriority !== "number" ||
+    correctPriority === assignedPriority
+  ) {
+    return baseColor;
+  }
+
+  const distance = Math.abs(assignedPriority - correctPriority);
+  const amount = Math.min(0.36, 0.15 * distance);
+  const target = assignedPriority > correctPriority ? "#000000" : "#FFFFFF";
+  const source = baseColor.replace("#", "");
+  const channels = [0, 2, 4].map((offset) =>
+    Number.parseInt(source.slice(offset, offset + 2), 16),
+  );
+  const targetChannels = target
+    .replace("#", "")
+    .match(/.{2}/g)
+    .map((value) => Number.parseInt(value, 16));
+
+  return `#${channels
+    .map((channel, index) =>
+      Math.round(channel + (targetChannels[index] - channel) * amount)
+        .toString(16)
+        .padStart(2, "0"),
+    )
+    .join("")}`;
+}
+
 function analyticsColorValue(label, colorKey, index = 0) {
   const key = analyticsTriageColorKey(label, colorKey);
   const strategyColors = {
@@ -5166,20 +5216,26 @@ function analyticsColorValue(label, colorKey, index = 0) {
     "#64748b",
   ];
 
+  let categoryColor = null;
+
   if (["immediate", "red", "critical", "t1"].includes(key)) {
-    return "#c92d32";
+    categoryColor = "#c92d32";
   }
 
-  if (["delayed", "yellow", "urgent", "t2"].includes(key)) {
-    return "#f0b429";
+  if (!categoryColor && ["delayed", "yellow", "urgent", "t2"].includes(key)) {
+    categoryColor = "#f0b429";
   }
 
-  if (["minor", "minimal", "green", "non-urgent", "t3"].includes(key)) {
-    return "#2e7d4f";
+  if (!categoryColor && ["minor", "minimal", "green", "non-urgent", "t3"].includes(key)) {
+    categoryColor = "#2e7d4f";
   }
 
-  if (["expectant", "black", "dead", "deceased", "t4"].includes(key)) {
-    return "#1f2937";
+  if (!categoryColor && ["expectant", "black", "dead", "deceased", "t4"].includes(key)) {
+    categoryColor = "#1f2937";
+  }
+
+  if (categoryColor) {
+    return analyticsTransitionShade(label, categoryColor);
   }
 
   if (key === "safe") {

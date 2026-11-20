@@ -6036,7 +6036,7 @@ export async function getIncidentAnalyticsSummary(
       supabase
         .from("incident_response_timelines")
         .select(
-          "event_notification_at, dmmp_activated_at, medical_coordinator_notified_at, first_ems_on_scene_at, triage_ordered_at, scene_demobilized_at, last_facility_deactivated_at",
+          "event_notification_at, dmmp_activated_at, medical_coordinator_notified_at, first_ems_on_scene_at, triage_ordered_at, scene_demobilized_at, last_facility_deactivated_at, custom_events",
         )
         .eq("incident_id", id)
         .maybeSingle(),
