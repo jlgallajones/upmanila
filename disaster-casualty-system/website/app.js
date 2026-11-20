@@ -5159,7 +5159,8 @@ function analyticsTransitionShade(label, baseColor) {
   const assignedCategory = analyticsTriageColorKey(transitionParts[1]);
   const priority = {
     expectant: 0,
-    minimal: 1,
+    // `analyticsTriageColorKey` normalizes both Minor and Minimal to `minor`.
+    minor: 1,
     delayed: 2,
     immediate: 3,
   };

@@ -9,6 +9,7 @@ import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   Image,
+  Modal,
   Pressable,
   ScrollView,
   StatusBar,
@@ -289,7 +290,13 @@ function TimelineItem({
   );
 }
 
-function AttachmentCard({ item }: { item: Attachment }) {
+function AttachmentCard({
+  item,
+  onPress,
+}: {
+  item: Attachment;
+  onPress?: () => void;
+}) {
   const { colors } = useThemeMode();
   const isImage = item.mime_type?.startsWith("image/") ?? false;
 
@@ -304,14 +311,32 @@ function AttachmentCard({ item }: { item: Attachment }) {
       ]}
     >
       {isImage && item.signed_url ? (
-        <Image
-          source={{ uri: item.signed_url }}
-          style={[
-            styles.attachmentImage,
-            { backgroundColor: colors.border },
+        <Pressable
+          onPress={onPress}
+          disabled={!onPress}
+          style={({ pressed }) => [
+            styles.attachmentImageButton,
+            pressed && styles.pressed,
           ]}
-          resizeMode="cover"
-        />
+          accessibilityRole="button"
+          accessibilityLabel={`Open ${item.file_name}`}
+        >
+          <Image
+            source={{ uri: item.signed_url }}
+            style={[
+              styles.attachmentImage,
+              { backgroundColor: colors.border },
+            ]}
+            resizeMode="cover"
+          />
+          <View style={styles.attachmentExpandBadge}>
+            <Ionicons
+              name="expand-outline"
+              size={14}
+              color={COLORS.white}
+            />
+          </View>
+        </Pressable>
       ) : (
         <View
           style={[
@@ -926,6 +951,8 @@ export default function CasualtyDetailScreen() {
   const casualtyId = Array.isArray(id) ? id[0] : id;
   const [record, setRecord] = useState<CasualtyRecord | null>(null);
   const [attachments, setAttachments] = useState<Attachment[]>([]);
+  const [selectedAttachment, setSelectedAttachment] =
+    useState<Attachment | null>(null);
   const [statusHistory, setStatusHistory] = useState<
     CasualtyStatusHistoryItem[]
   >([]);
@@ -2537,6 +2564,7 @@ export default function CasualtyDetailScreen() {
                 <AttachmentCard
                   key={attachment.id}
                   item={attachment}
+                  onPress={() => setSelectedAttachment(attachment)}
                 />
               ))}
             </View>
@@ -2559,6 +2587,55 @@ export default function CasualtyDetailScreen() {
 
         <View style={styles.bottomSpacing} />
       </ScrollView>
+
+      <Modal
+        visible={selectedAttachment !== null}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setSelectedAttachment(null)}
+      >
+        <View style={styles.attachmentPreviewBackdrop}>
+          <Pressable
+            style={StyleSheet.absoluteFill}
+            onPress={() => setSelectedAttachment(null)}
+            accessibilityLabel="Close photo preview"
+          />
+
+          <View style={styles.attachmentPreviewContent}>
+            <Pressable
+              onPress={() => setSelectedAttachment(null)}
+              style={({ pressed }) => [
+                styles.attachmentPreviewClose,
+                pressed && styles.pressed,
+              ]}
+              accessibilityRole="button"
+              accessibilityLabel="Close photo preview"
+            >
+              <Ionicons
+                name="close"
+                size={24}
+                color={COLORS.white}
+              />
+            </Pressable>
+
+            {selectedAttachment?.signed_url ? (
+              <Image
+                source={{ uri: selectedAttachment.signed_url }}
+                style={styles.attachmentPreviewImage}
+                resizeMode="contain"
+                accessibilityLabel={selectedAttachment.file_name}
+              />
+            ) : null}
+
+            <Text
+              style={styles.attachmentPreviewName}
+              numberOfLines={2}
+            >
+              {selectedAttachment?.file_name}
+            </Text>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -3060,8 +3137,27 @@ const styles = StyleSheet.create({
     width: 58,
     height: 58,
     borderRadius: 11,
-    marginRight: 11,
     backgroundColor: COLORS.border,
+  },
+
+  attachmentImageButton: {
+    width: 58,
+    height: 58,
+    marginRight: 11,
+    borderRadius: 11,
+    overflow: "hidden",
+  },
+
+  attachmentExpandBadge: {
+    position: "absolute",
+    right: 4,
+    bottom: 4,
+    width: 22,
+    height: 22,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 11,
+    backgroundColor: "rgba(23,33,58,0.78)",
   },
 
   attachmentIcon: {
@@ -3113,6 +3209,49 @@ const styles = StyleSheet.create({
     lineHeight: 15,
     textAlign: "center",
     marginTop: 5,
+  },
+
+  attachmentPreviewBackdrop: {
+    flex: 1,
+    alignItems: "center",
+    justifyContent: "center",
+    backgroundColor: "rgba(10,15,24,0.9)",
+  },
+
+  attachmentPreviewContent: {
+    width: "100%",
+    height: "100%",
+    alignItems: "center",
+    justifyContent: "center",
+    paddingHorizontal: 18,
+    paddingVertical: 36,
+  },
+
+  attachmentPreviewClose: {
+    position: "absolute",
+    top: 18,
+    right: 18,
+    zIndex: 1,
+    width: 42,
+    height: 42,
+    alignItems: "center",
+    justifyContent: "center",
+    borderRadius: 21,
+    backgroundColor: "rgba(255,255,255,0.18)",
+  },
+
+  attachmentPreviewImage: {
+    width: "100%",
+    height: "78%",
+  },
+
+  attachmentPreviewName: {
+    maxWidth: "90%",
+    marginTop: 14,
+    color: COLORS.white,
+    fontSize: 12,
+    fontWeight: "700",
+    textAlign: "center",
   },
 
   modalBackdrop: {
