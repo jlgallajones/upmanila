@@ -150,8 +150,12 @@ export default function TabLayout() {
           paddingVertical: 0,
           justifyContent: "center",
           borderTopWidth: 1,
-          borderTopColor: colors.border,
-          borderColor: colors.border,
+          borderTopColor: isDark
+            ? "rgba(164, 238, 242, 0.42)"
+            : "rgba(0, 131, 143, 0.28)",
+          borderColor: isDark
+            ? "rgba(164, 238, 242, 0.42)"
+            : "rgba(0, 131, 143, 0.28)",
           borderWidth: 1,
           borderRadius: 999,
           backgroundColor: "transparent",
@@ -166,21 +170,33 @@ export default function TabLayout() {
           },
         },
         tabBarBackground: () => (
-          <GlassView
-            glassEffectStyle="regular"
-            tintColor={isDark ? "#2B3034" : "#FFFFFF"}
-            colorScheme={isDark ? "dark" : "light"}
-            style={[
-              StyleSheet.absoluteFill,
-              styles.glassTabBar,
-              {
-                backgroundColor: isDark
-                  ? "rgba(43, 48, 52, 0.42)"
-                  : "rgba(255, 255, 255, 0.28)",
-              },
-              webGlassStyle,
-            ]}
-          />
+          <View style={StyleSheet.absoluteFill} pointerEvents="none">
+            <GlassView
+              glassEffectStyle="regular"
+              tintColor={isDark ? "#31585D" : "#E0F7FA"}
+              colorScheme={isDark ? "dark" : "light"}
+              style={[
+                StyleSheet.absoluteFill,
+                styles.glassTabBar,
+                {
+                  backgroundColor: isDark
+                    ? "rgba(49, 88, 93, 0.42)"
+                    : "rgba(224, 247, 250, 0.62)",
+                },
+                webGlassStyle,
+              ]}
+            />
+            <View
+              style={[
+                styles.glassHighlight,
+                {
+                  backgroundColor: isDark
+                    ? "rgba(255, 255, 255, 0.10)"
+                    : "rgba(255, 255, 255, 0.42)",
+                },
+              ]}
+            />
+          </View>
         ),
         tabBarItemStyle: {
           flex: 1,
@@ -315,5 +331,14 @@ const styles = StyleSheet.create({
   },
   glassTabBar: {
     borderRadius: 999,
+  },
+  glassHighlight: {
+    position: "absolute",
+    top: 1,
+    left: 1,
+    right: 1,
+    height: 15,
+    borderTopLeftRadius: 999,
+    borderTopRightRadius: 999,
   },
 });
