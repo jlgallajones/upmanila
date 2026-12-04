@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 
 import {
   createCasualty,
+  getNextCasualtyIdSequence,
   type CreateCasualtyPayload,
 } from "../api/casualties";
 import { uploadAttachment } from "../api/attachments";
@@ -172,6 +173,65 @@ function isSystemGeneratedIdNumber(
   );
 }
 
+function extractQueuedVictimCode(
+  item: QueuedCasualtySubmission,
+): string {
+  const notes = item.payload.triageAssessment?.notes ?? "";
+  const noteMatch = /Victim code:\s*([^\r\n]+)/i.exec(notes);
+
+  return (
+    noteMatch?.[1]?.trim() ||
+    item.payload.person.idNumber?.trim() ||
+    ""
+  );
+}
+
+function parseQueuedVictimCode(
+  victimCode: string,
+): { userCode: string; sequence: number } | null {
+  const match = /^([A-Z]+)(\d+)$/i.exec(victimCode.trim());
+
+  if (!match) {
+    return null;
+  }
+
+  const sequence = Number(match[2]);
+
+  return Number.isFinite(sequence) && sequence > 0
+    ? { userCode: match[1].toUpperCase(), sequence }
+    : null;
+}
+
+function withQueuedVictimCode(
+  item: QueuedCasualtySubmission,
+  victimCode: string,
+): QueuedCasualtySubmission {
+  const notes = item.payload.triageAssessment?.notes ?? "";
+  const victimCodeLine = /Victim code:\s*[^\r\n]*/i;
+  const nextNotes = victimCodeLine.test(notes)
+    ? notes.replace(victimCodeLine, `Victim code: ${victimCode}`)
+    : [notes.trim(), `Victim code: ${victimCode}`]
+        .filter(Boolean)
+        .join("\n");
+
+  return {
+    ...item,
+    payload: {
+      ...item.payload,
+      person: {
+        ...item.payload.person,
+        idNumber: victimCode,
+      },
+      triageAssessment: item.payload.triageAssessment
+        ? {
+            ...item.payload.triageAssessment,
+            notes: nextNotes,
+          }
+        : undefined,
+    },
+  };
+}
+
 function generateQueuedSyncIdNumber(): string {
   const randomPart = Math.random().toString(36).slice(2, 8).toUpperCase();
 
@@ -307,7 +367,10 @@ async function markQueueItemSyncing(
 
 async function syncQueueItem(
   item: QueuedCasualtySubmission,
-  options: { allowGeneratedIdRetry?: boolean } = {},
+  options: {
+    allowGeneratedIdRetry?: boolean;
+    allowVictimCodeRetry?: boolean;
+  } = {},
 ): Promise<{
   synced: boolean;
   item?: QueuedCasualtySubmission;
@@ -365,11 +428,40 @@ async function syncQueueItem(
     }
 
     if (
+      isDuplicateIdNumberError(error) &&
+      options.allowVictimCodeRetry !== false
+    ) {
+      const victimCode = extractQueuedVictimCode(item);
+      const parsedVictimCode = parseQueuedVictimCode(victimCode);
+
+      if (parsedVictimCode) {
+        try {
+          const nextSequence = await getNextCasualtyIdSequence(
+            parsedVictimCode.userCode,
+            "",
+            { format: "victim" },
+          );
+          const nextItem = withQueuedVictimCode(
+            item,
+            `${parsedVictimCode.userCode}${nextSequence}`,
+          );
+
+          return syncQueueItem(nextItem, {
+            allowGeneratedIdRetry: false,
+            allowVictimCodeRetry: false,
+          });
+        } catch {
+          // Fall through to the normal error result when the recovery lookup fails.
+        }
+      }
+    }
+
+    if (
       options.allowGeneratedIdRetry !== false &&
       isDuplicateIdNumberError(error) &&
       isSystemGeneratedIdNumber(item.payload.person.idNumber)
     ) {
-      const nextItem: QueuedCasualtySubmission = {
+      const nextItem = {
         ...item,
         payload: {
           ...item.payload,
@@ -382,6 +474,7 @@ async function syncQueueItem(
 
       return syncQueueItem(nextItem, {
         allowGeneratedIdRetry: false,
+        allowVictimCodeRetry: false,
       });
     }
 

@@ -178,6 +178,8 @@ type NextCasualtyIdSequenceResponse = {
   };
 };
 
+export type CasualtyIdSequenceFormat = "canonical" | "victim";
+
 export type CasualtyStatusHistoryItem = {
   id: string;
   casualty_incident_id: string;
@@ -507,7 +509,10 @@ export async function getCasualties(
 export async function getNextCasualtyIdSequence(
   userCode: string,
   dateCode: string,
-  options: { incidentId?: string } = {},
+  options: {
+    incidentId?: string;
+    format?: CasualtyIdSequenceFormat;
+  } = {},
 ): Promise<number> {
   const response = await api.get<NextCasualtyIdSequenceResponse>(
     "/casualties/next-id-sequence",
@@ -516,6 +521,7 @@ export async function getNextCasualtyIdSequence(
         userCode,
         dateCode,
         incidentId: options.incidentId,
+        format: options.format,
       },
     },
   );

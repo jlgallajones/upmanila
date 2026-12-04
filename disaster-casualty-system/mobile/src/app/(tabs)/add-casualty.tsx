@@ -6774,8 +6774,10 @@ const victimCodeAlreadyExists = useMemo(() => {
     return;
   }
 
-  // Field Responder Victim Code:
-  // sequence is per account + per incident.
+  let isMounted = true;
+
+  // Field Responder codes are shown as the victim code, but the database
+  // requires them to be unique across all records.
   if (isFieldResponderFlow) {
     if (
       !currentUserId ||
@@ -6785,41 +6787,66 @@ const victimCodeAlreadyExists = useMemo(() => {
       return;
     }
 
-    const userCode =
-      normalizeCasualtyUserCode(generatedUserCode);
+    const userCode = normalizeCasualtyUserCode(generatedUserCode);
 
-    const highestSequence = ownResponderRecords.reduce(
-      (highest, record) => {
-        const existingVictimCode =
-          extractFieldResponderVictimCode(record)
-            .trim()
-            .toUpperCase();
+    async function loadNextFieldResponderSequence() {
+      try {
+        const serverNextSequence =
+          await getNextCasualtyIdSequence(
+            userCode,
+            "",
+            { format: "victim" },
+          );
 
-        if (!existingVictimCode.startsWith(userCode)) {
-          return highest;
+        if (isMounted) {
+          setNextCasualtySequence(serverNextSequence);
         }
+        return;
+      } catch (error) {
+        console.warn(
+          "Unable to count globally used victim codes:",
+          error,
+        );
+      }
 
-        const sequenceText =
-          existingVictimCode.slice(userCode.length);
+      const highestSequence = ownResponderRecords.reduce(
+        (highest, record) => {
+          const existingVictimCode =
+            extractFieldResponderVictimCode(record)
+              .trim()
+              .toUpperCase();
 
-        if (!/^\d+$/.test(sequenceText)) {
-          return highest;
-        }
+          if (!existingVictimCode.startsWith(userCode)) {
+            return highest;
+          }
 
-        const sequence = Number(sequenceText);
+          const sequenceText =
+            existingVictimCode.slice(userCode.length);
 
-        return Number.isFinite(sequence)
-          ? Math.max(highest, sequence)
-          : highest;
-      },
-      0,
-    );
+          if (!/^\d+$/.test(sequenceText)) {
+            return highest;
+          }
 
-    setNextCasualtySequence(highestSequence + 1);
-    return;
+          const sequence = Number(sequenceText);
+
+          return Number.isFinite(sequence)
+            ? Math.max(highest, sequence)
+            : highest;
+        },
+        0,
+      );
+
+      if (isMounted) {
+        setNextCasualtySequence(highestSequence + 1);
+      }
+    }
+
+    void loadNextFieldResponderSequence();
+
+    return () => {
+      isMounted = false;
+    };
   }
-
-  let isMounted = true;
 
   async function loadNextCasualtySequence() {
     const dateCode = formatCasualtyIdDate();

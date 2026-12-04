@@ -848,6 +848,23 @@ function getCasualtyIdSequenceFromNumber(
   return Number.isFinite(sequence) ? sequence : 0;
 }
 
+function getVictimCodeSequenceFromNumber(
+  idNumber: string | null | undefined,
+  userCode: string,
+): number {
+  const match = new RegExp(`^${userCode}(\\d+)$`, "i").exec(
+    idNumber ?? "",
+  );
+
+  if (!match) {
+    return 0;
+  }
+
+  const sequence = Number(match[1]);
+
+  return Number.isFinite(sequence) ? sequence : 0;
+}
+
 function validateTriageAssessment(
   triageAssessment: CasualtyTriageAssessmentRequest | undefined,
   response: Response,
@@ -2641,6 +2658,10 @@ export async function getNextCasualtyIdSequence(
       typeof request.query.dateCode === "string"
         ? request.query.dateCode
         : "";
+    const codeFormat =
+      typeof request.query.format === "string"
+        ? request.query.format
+        : "canonical";
     const userCode = normalizeCasualtyIdUserCode(rawUserCode);
     const dateCode = rawDateCode.trim();
 
@@ -2652,7 +2673,7 @@ export async function getNextCasualtyIdSequence(
       return;
     }
 
-    if (!/^\d{6}$/.test(dateCode)) {
+    if (codeFormat !== "victim" && !/^\d{6}$/.test(dateCode)) {
       response.status(400).json({
         success: false,
         message: "Date code must use MMDDYY format.",
@@ -2660,11 +2681,16 @@ export async function getNextCasualtyIdSequence(
       return;
     }
 
-    const { data, error } = await supabase
+    let query = supabase
       .from("casualties")
       .select("id_number")
-      .ilike("id_number", `CAS:${dateCode}:${userCode}%`)
       .is("deleted_at", null);
+
+    query = codeFormat === "victim"
+      ? query.ilike("id_number", `${userCode}%`)
+      : query.ilike("id_number", `CAS:${dateCode}:${userCode}%`);
+
+    const { data, error } = await query;
 
     if (error) {
       throw new Error(
@@ -2673,14 +2699,15 @@ export async function getNextCasualtyIdSequence(
     }
 
     const highestSequence = (data ?? []).reduce((highest, record) => {
-      return Math.max(
-        highest,
-        getCasualtyIdSequenceFromNumber(
-          record.id_number,
-          dateCode,
-          userCode,
-        ),
-      );
+      const sequence = codeFormat === "victim"
+        ? getVictimCodeSequenceFromNumber(record.id_number, userCode)
+        : getCasualtyIdSequenceFromNumber(
+            record.id_number,
+            dateCode,
+            userCode,
+          );
+
+      return Math.max(highest, sequence);
     }, 0);
     const nextSequence = highestSequence + 1;
 

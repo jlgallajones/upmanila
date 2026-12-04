@@ -1846,6 +1846,7 @@ export default function RecordsScreen() {
             dateCode,
             {
               incidentId,
+              format: "victim",
             },
           );
         }
